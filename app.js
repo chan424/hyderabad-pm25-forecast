@@ -1,0 +1,20 @@
+import { PLACES, placeById } from './core/places.js';
+import { air, weather, history, nowIndex } from './core/data.js';
+import { subIndex, category } from './core/aqi.js';
+import { mean, ok } from './core/stats.js';
+import { sky, main, section, facts, select, controls, el, note, fmt, day, load } from './core/ui.js';
+import { lineChart, barChart } from './core/chart.js';
+import { HORIZONS, fit, inputs, backtest } from './forecast-model.js';
+const live = el('div', { class: 'region' }), test = el('div', { class: 'region' });
+const show = (id) => { const p = placeById(id); sky(p);
+  load(live, async () => {
+    const [h, a, w] = await Promise.all([history(id), air(p, { past: 14, ahead: 1 }), weather(p, { past: 14, ahead: 5 })]), now = nowIndex(a.time), daily = new Map();
+    a.time.slice(0, now + 1).forEach((t, i) => { const k = t.slice(0, 10); if (!daily.has(k)) daily.set(k, []); if (ok(a.pm25[i])) daily.get(k).push(a.pm25[i]); });
+    const time = w.time, d = { time, pm25: time.map((t) => { const v = daily.get(t); return v && v.length >= 16 ? mean(v) : null; }), temp: w.temp, rh: w.rh, wind: w.wind, rain: w.rain }; let i = -1; d.pm25.forEach((v, k) => { if (ok(v)) i = k; });
+    const items = HORIZONS.map((n) => { const x = i + n < time.length ? inputs(d, i, n) : null, v = x ? fit(h, n).predict(x) : null, c = category(subIndex('pm25', v)); return { label: day(time[i + n]).slice(0, -5), value: v, color: c?.color, note: c ? `${c.name} for PM2.5` : '' }; });
+    return [section(`The next three days in ${p.name}`, `Starting from ${day(time[i])}, the latest day with enough hours: ${fmt(d.pm25[i])} µg/m³.`, barChart({ title: 'Forecast daily PM2.5', unit: 'µg/m³', items, refs: [{ value: 60, label: 'Daily limit' }] }), facts(items.map((x) => [x.label, `${fmt(x.value)} µg/m³`, x.note])))];
+  });
+  load(test, async () => { const h = await history(id), b = HORIZONS.map((n) => backtest(h, n)), one = b[0], gain = (r) => 100 * (1 - r.rmse / r.naiveRmse);
+    return [section('How good is it?', `The model was trained without the last 180 days, then asked to predict them. The comparison is the simplest forecast there is: “same as today”.`, facts(b.map((r, i) => [`${HORIZONS[i]} day${i ? 's' : ''} ahead`, `${fmt(r.rmse, 1)} µg/m³ error`, `“Same as today” is off by ${fmt(r.naiveRmse, 1)}. The model is ${fmt(Math.abs(gain(r)))}% ${gain(r) > 0 ? 'better' : 'worse'}.`])), lineChart({ title: 'One day ahead: forecast against what happened', unit: 'µg/m³', x: one.time, fmtX: day, series: [{ name: 'What happened', values: one.actual }, { name: 'Forecast', values: one.model }] }))]; });
+};
+main().append(controls(select('City', PLACES.map((p) => [p.id, p.name]), 'hyderabad', show)), live, test, note('The test uses the weather that actually occurred. Live forecasts use predicted weather, so expect somewhat larger errors than shown. Pollution values are CAMS model estimates.')); show('hyderabad');

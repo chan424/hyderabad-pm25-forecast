@@ -1,40 +1,45 @@
-# Hyderabad PM2.5 Forecast
+# PM2.5 forecast
 
-Time-series forecasting system for PM2.5 concentrations and overall AQI in Hyderabad.
+The next three days of fine dust, with an honest record of how often it is wrong.
 
-## Overview
-Builds predictive models to forecast fine particulate matter (PM2.5) and derived AQI values using historical pollution and meteorological data for Hyderabad city.
+**Open it: https://chan424.github.io/hyderabad-pm25-forecast/**
 
-## Features
-- Multi-step ahead forecasting (next 24h / 7 days)
-- Models: LSTM, GRU, XGBoost, or Prophet
-- Incorporation of weather features (temp, humidity, wind speed/direction)
-- Evaluation dashboards and residual analysis
-- Export of predictions for dashboard integration
+It is a static page. There is nothing to install, no account and no key, and files you choose are read on your device and never uploaded.
 
-## Tech Stack
-- Python
-- Pandas, NumPy
-- TensorFlow/Keras or Scikit-learn + XGBoost
-- Matplotlib / Plotly for visualization
+## How it works
 
-## Workflow
-1. Ingest historical PM2.5 and weather data
-2. Preprocess and create lag features
-3. Train and validate models
-4. Generate forecasts and confidence intervals
-5. Visualize results
+One ridge regression per day ahead, trained in your browser on recent PM2.5, weather and season. It is scored on 180 days it never saw, against the simple forecast “same as today”.
 
-## Getting Started
-```bash
-git clone https://github.com/chan424/hyderabad-pm25-forecast.git
-cd hyderabad-pm25-forecast
-pip install -r requirements.txt
-python forecast.py
+Air quality comes from the Copernicus Atmosphere Monitoring Service (CAMS) global model and weather from ERA5 and forecast models, both through [Open-Meteo](https://open-meteo.com/) under CC BY 4.0. These are model values averaged over about 45 km, not monitor readings. For official bulletins use [CPCB](https://airquality.cpcb.gov.in/).
+
+The daily history in `data/` was downloaded with `tools/fetch-data.mjs` in [chan424.github.io](https://github.com/chan424/chan424.github.io). It is a snapshot: each file states its first and last day.
+
+## Run it yourself
+
+```sh
+python -m http.server 8000
 ```
 
-## Data Sources
-CPCB stations in Hyderabad, OpenAQ, or local meteorological records.
+Then open http://localhost:8000. Any static file server works.
 
-## License
-MIT
+## Tests
+
+```sh
+node --test tests/
+```
+
+Node 22 or newer, no packages to install. The same tests run on every push.
+
+## Where things are
+
+| File | What it holds |
+| --- | --- |
+| `app.js` | This page |
+| `core/` | AQI formula, statistics, charts and styles shared with the sister projects |
+| `tests/` | Tests for the formulas and models |
+
+`core/` is generated from [chan424.github.io](https://github.com/chan424/chan424.github.io). Change it there, so every project gets the fix.
+
+## Licence
+
+Code: [MIT](LICENSE). Data: CC BY 4.0, credit Open-Meteo and CAMS.

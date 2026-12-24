@@ -1,7 +1,2 @@
-__pycache__/
-*.py[cod]
-.env
-venv/
-data/
-*.png
+node_modules/
 .DS_Store
